@@ -13,6 +13,7 @@ import {
   type ReleaseInfo
 } from '@/api/admin/system'
 import { getPublicSettings as fetchPublicSettingsAPI } from '@/api/auth'
+import { applyThemeClass, normalizeDefaultTheme } from '@/utils/theme'
 
 export const useAppStore = defineStore('app', () => {
   // ==================== State ====================
@@ -300,6 +301,9 @@ export const useAppStore = defineStore('app', () => {
     contactInfo.value = config.contact_info || ''
     apiBaseUrl.value = config.api_base_url || ''
     docUrl.value = config.doc_url || ''
+    if (config.default_theme !== undefined) {
+      applyThemeClass(normalizeDefaultTheme(config.default_theme))
+    }
     publicSettingsLoaded.value = true
   }
 
@@ -347,6 +351,7 @@ export const useAppStore = defineStore('app', () => {
         doc_url: docUrl.value,
         home_content: '',
         compact_home_enabled: false,
+    default_theme: 'system' as const,
         hide_ccs_import_button: false,
         payment_enabled: false,
         table_default_page_size: 20,

@@ -191,6 +191,7 @@
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { applyThemeClass, THEME_CHANGED_EVENT } from '@/utils/theme'
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import VersionBadge from '@/components/common/VersionBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -933,14 +934,16 @@ function handleGroupClick(item: NavItem) {
 }
 
 // Initialize theme
-const savedTheme = localStorage.getItem('theme')
-if (
-  savedTheme === 'dark' ||
-  (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
-) {
-  isDark.value = true
-  document.documentElement.classList.add('dark')
+isDark.value = applyThemeClass()
+function handleThemeChanged(event: Event) {
+  const detail = (event as CustomEvent<{ isDark?: boolean }>).detail
+  if (typeof detail?.isDark === 'boolean') {
+    isDark.value = detail.isDark
+  } else {
+    isDark.value = document.documentElement.classList.contains('dark')
+  }
 }
+window.addEventListener(THEME_CHANGED_EVENT, handleThemeChanged)
 
 // Fetch admin settings (for feature-gated nav items like Ops).
 watch(
@@ -969,6 +972,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener(THEME_CHANGED_EVENT, handleThemeChanged)
   if (sidebarNavRef.value) {
     appStore.sidebarScrollTop = sidebarNavRef.value.scrollTop
   }

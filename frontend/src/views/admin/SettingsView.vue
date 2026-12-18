@@ -6736,6 +6736,39 @@
                 <Toggle v-model="form.compact_home_enabled" data-testid="compact-home-toggle" />
               </div>
 
+              <!-- Default Site Theme -->
+              <div class="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-dark-700">
+                <div>
+                  <label class="font-medium text-gray-900 dark:text-white">{{
+                    t("admin.settings.site.defaultTheme")
+                  }}</label>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.site.defaultThemeHint") }}
+                  </p>
+                </div>
+                <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-dark-600 dark:bg-dark-800">
+                  <button
+                    v-for="opt in ([
+                      { value: 'system', label: t('admin.settings.site.defaultThemeSystem') },
+                      { value: 'light', label: t('admin.settings.site.defaultThemeLight') },
+                      { value: 'dark', label: t('admin.settings.site.defaultThemeDark') },
+                    ] as const)"
+                    :key="opt.value"
+                    type="button"
+                    :data-testid="`default-theme-${opt.value}`"
+                    :class="[
+                      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                      form.default_theme === opt.value
+                        ? 'bg-white text-primary-600 shadow-sm dark:bg-dark-700 dark:text-primary-400'
+                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white',
+                    ]"
+                    @click="form.default_theme = opt.value"
+                  >
+                    {{ opt.label }}
+                  </button>
+                </div>
+              </div>
+
               <!-- Hide CCS Import Button -->
               <div
                 class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-dark-700"
@@ -9814,6 +9847,7 @@ const form = reactive<SettingsForm>({
   doc_url: "",
   home_content: "",
   compact_home_enabled: false,
+  default_theme: "system" as "system" | "light" | "dark",
   backend_mode_enabled: false,
   hide_ccs_import_button: false,
   payment_enabled: false,
@@ -11080,6 +11114,10 @@ async function loadSettings() {
       : defaultFingerprintSignalRows();
     form.login_agreement_mode =
       settings.login_agreement_mode === "checkbox" ? "checkbox" : "modal";
+    form.default_theme =
+      settings.default_theme === "dark" || settings.default_theme === "light"
+        ? settings.default_theme
+        : "system";
     form.channel_monitor_mode =
       settings.channel_monitor_mode === "v2" ? "v2" : "v1";
     form.channel_monitor_hide_throughput = Boolean(
@@ -11521,6 +11559,7 @@ async function saveSettings() {
       doc_url: form.doc_url,
       home_content: form.home_content,
       compact_home_enabled: form.compact_home_enabled,
+      default_theme: form.default_theme,
       backend_mode_enabled: form.backend_mode_enabled,
       hide_ccs_import_button: form.hide_ccs_import_button,
       table_default_page_size: form.table_default_page_size,
@@ -11923,6 +11962,13 @@ async function saveSettings() {
     // Save web search emulation config separately (errors handled internally)
     const wsOk = await saveWebSearchConfig();
     // Refresh cached settings so sidebar/header update immediately
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("theme");
+      } catch {
+        // Ignore storage errors
+      }
+    }
     await appStore.fetchPublicSettings(true);
     await adminSettingsStore.fetch(true);
     if (wsOk) {
