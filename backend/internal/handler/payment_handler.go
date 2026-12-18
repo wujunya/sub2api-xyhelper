@@ -140,10 +140,29 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		})
 	}
 
+	globalMin := limitsResp.GlobalMin
+	if cfg.MinAmount > 0 && (globalMin <= 0 || cfg.MinAmount > globalMin) {
+		globalMin = cfg.MinAmount
+	}
+	globalMax := limitsResp.GlobalMax
+	if cfg.MaxAmount > 0 && (globalMax <= 0 || cfg.MaxAmount < globalMax) {
+		globalMax = cfg.MaxAmount
+	}
+	methods := make(map[string]service.MethodLimits, len(limitsResp.Methods))
+	for k, ml := range limitsResp.Methods {
+		if cfg.MinAmount > 0 && (ml.SingleMin <= 0 || cfg.MinAmount > ml.SingleMin) {
+			ml.SingleMin = cfg.MinAmount
+		}
+		if cfg.MaxAmount > 0 && (ml.SingleMax <= 0 || cfg.MaxAmount < ml.SingleMax) {
+			ml.SingleMax = cfg.MaxAmount
+		}
+		methods[k] = ml
+	}
+
 	response.Success(c, checkoutInfoResponse{
-		Methods:                       limitsResp.Methods,
-		GlobalMin:                     limitsResp.GlobalMin,
-		GlobalMax:                     limitsResp.GlobalMax,
+		Methods:                       methods,
+		GlobalMin:                     globalMin,
+		GlobalMax:                     globalMax,
 		Plans:                         planList,
 		BalanceDisabled:               cfg.BalanceDisabled,
 		BalanceRechargeMultiplier:     cfg.BalanceRechargeMultiplier,

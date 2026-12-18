@@ -59,7 +59,7 @@
               ></div>
               <AmountInput
                 v-model="amount"
-                :amounts="[10, 20, 50, 100, 200, 500, 1000, 2000, 5000]"
+                :amounts="[30, 50, 100, 200, 500, 1000, 2000, 5000]"
                 :min="globalMinAmount"
                 :max="globalMaxAmount"
                 :bonus-tiers="rechargeBonusTiers"
@@ -597,18 +597,26 @@ function amountFitsMethod(amt: number, methodType: string): boolean {
   return true
 }
 
-// Visible methods decide the amount range shown to users.
+// Visible methods decide the amount range shown to users, floored/capped by global payment config.
 const globalMinAmount = computed(() => {
   const limits = Object.values(visibleMethods.value)
-  if (limits.length === 0) return 0
-  if (limits.some(limit => limit.single_min <= 0)) return 0
-  return Math.min(...limits.map(limit => limit.single_min))
+  const methodMin =
+    limits.length === 0 || limits.some(limit => limit.single_min <= 0)
+      ? 0
+      : Math.min(...limits.map(limit => limit.single_min))
+  const cfgMin = checkout.value.global_min > 0 ? checkout.value.global_min : 0
+  return Math.max(methodMin, cfgMin)
 })
 const globalMaxAmount = computed(() => {
   const limits = Object.values(visibleMethods.value)
-  if (limits.length === 0) return 0
-  if (limits.some(limit => limit.single_max <= 0)) return 0
-  return Math.max(...limits.map(limit => limit.single_max))
+  const methodMax =
+    limits.length === 0 || limits.some(limit => limit.single_max <= 0)
+      ? 0
+      : Math.max(...limits.map(limit => limit.single_max))
+  const cfgMax = checkout.value.global_max > 0 ? checkout.value.global_max : 0
+  if (methodMax <= 0) return cfgMax
+  if (cfgMax <= 0) return methodMax
+  return Math.min(methodMax, cfgMax)
 })
 
 // Selected method's limits (for validation and error messages)
